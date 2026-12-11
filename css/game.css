@@ -57,9 +57,17 @@ h2, h3 { margin: 0 0 8px; }
 .float { font-family: ui-monospace, monospace; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; }
 .float.up { color: #79c7ff; font-size: 30px; }
 .float.big { color: #ff5a3c; font-size: 44px; letter-spacing: 0.08em; }
+.float.heavy { color: #ffd166; font-size: 26px; }
+.float.blocked { color: #b9b2a6; font-size: 16px; }
+.float.note { color: #ff7a7a; font-size: 14px; letter-spacing: 0.14em; }
+.nametag .stun { display: block; font-family: "Segoe UI", sans-serif; font-size: 11px; letter-spacing: 0.14em; color: #ffd166; }
+#block-btn.dim { opacity: 0.45; border-style: dashed; }
+#self-meter.awake { background: linear-gradient(90deg, #5aa9ff, #b46cff); }
+.slot.awake { border-color: rgba(126, 240, 255, 0.55); }
 #lines, #impact { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 4; }
 #lines { background: repeating-conic-gradient(from 0deg at 50% 45%, transparent 0 10deg, rgba(243, 230, 208, 0.28) 10deg 11deg); }
 #impact { background: #fff6ea; mix-blend-mode: screen; }
+#promoted { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; pointer-events: none; opacity: 0; z-index: 4; }
 #impact.slam { background: #07060b; mix-blend-mode: multiply; }
 @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } h1 { font-size: 42px; } .slot { width: 78px; } }
 

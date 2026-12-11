@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { PROPS } from "./arena.js";
 import { makeFighter } from "./fighter-body.js";
 import { makeHand } from "./fighter-hands.js";
+import { createFx } from "./fx3d.js";
 
 export function createWorld(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -70,7 +71,7 @@ export function createWorld(canvas) {
   scene.add(clock);
 
   const bodies = new Map();
-  const shots = [];
+  const effects = createFx(scene);
   let shake = 0;
   let zoom = 0;
   const popped = [];
@@ -149,10 +150,10 @@ export function createWorld(canvas) {
           bodies.delete(id);
         }
       }
-      syncShots(scene, shots, snap?.projectiles || []);
       const now = performance.now();
       const dt = Math.min(0.05, (now - fxClock) / 1000);
       fxClock = now;
+      effects.sync(snap, dt);
       for (const tile of popped) {
         if (!tile.visible) continue;
         tile.userData.life -= dt;
@@ -191,14 +192,19 @@ export function createWorld(canvas) {
       renderer.render(scene, camera);
       return camera;
     },
+    fx(ev) {
+      effects.event(ev);
+    },
     impact(x, z, kind, cameraFx = true) {
-      const heavy = kind === "downslam" || kind === "uppercut";
+      if (kind === "note") return;
+      const heavy = kind === "downslam" || kind === "uppercut" || kind === "brilliant";
       if (cameraFx) {
-        shake = heavy ? 0.7 : 0.28;
-        zoom = heavy ? 1.15 : 0.4;
-        flashAmt = kind === "downslam" ? 0.72 : kind === "uppercut" ? 0.45 : 0.22;
-        flash.material.color.set(kind === "downslam" ? "#0c0c10" : "#fff4e4");
+        shake = heavy ? 0.7 : kind === "heavy" ? 0.45 : kind === "block" ? 0.12 : 0.28;
+        zoom = heavy ? 1.15 : kind === "block" ? 0.1 : 0.4;
+        flashAmt = kind === "downslam" ? 0.72 : kind === "brilliant" ? 0.85 : kind === "uppercut" ? 0.45 : kind === "block" ? 0.08 : 0.22;
+        flash.material.color.set(kind === "downslam" ? "#0c0c10" : kind === "brilliant" ? "#200000" : "#fff4e4");
       }
+      if (kind === "block") return;
       popped.forEach((tile, i) => {
         if (i > (heavy ? 8 : 4)) return;
         tile.visible = true;
@@ -315,32 +321,10 @@ export function pose(body, p) {
   if (moving) body.position.y += Math.abs(Math.cos(phase * 2)) * 0.035;
   if (p.react === "up" || p.react === "back") body.userData.spin += dt * (p.react === "up" ? 8 : 5);
   else if (!p.react) body.userData.spin = 0;
-  const k = Math.sin(Math.min(1, (p.actionT || 0) / 0.18) * Math.PI);
-  if (p.action === "uppercut") {
-    parts.armR.rotation.x = -2.4 * k;
-    parts.elbowR.rotation.x = 0.2;
-    parts.chest.rotation.x = -0.4 * k;
-    parts.legL.rotation.x = -0.45 * k;
-    parts.head.rotation.x = -0.3 * k;
-  } else if (p.action === "downslam") {
-    const slam = Math.min(1, (p.actionT || 0) / 0.16);
-    parts.armR.rotation.x = 1.2 * slam;
-    parts.armL.rotation.x = 1.2 * slam;
-    parts.elbowL.rotation.x = 0.25;
-    parts.elbowR.rotation.x = 0.25;
-    parts.chest.rotation.x = 0.75 * slam;
-    body.position.y += Math.sin(Math.min(1, (p.actionT || 0) / 0.32) * Math.PI) * 0.55;
-  } else if (p.action && p.action !== "dash" && p.action !== "taunt") {
-    const side = Math.floor((p.actionT || 0) * 14) % 2;
-    if (side) {
-      parts.armL.rotation.x = -1.35 * k;
-      parts.elbowL.rotation.x = 0.35;
-    } else {
-      parts.armR.rotation.x = -1.35 * k;
-      parts.elbowR.rotation.x = 0.35;
-    }
-    parts.chest.rotation.y = (side ? -1 : 1) * 0.3 * k;
-  }
+  const at = p.actionT || 0;
+  const k = Math.sin(Math.min(1, at / 0.18) * Math.PI);
+  const move = p.pose || (p.action === "uppercut" || p.action === "downslam" ? p.action : p.action && p.action !== "dash" && p.action !== "taunt" ? "rush" : null);
+  const fists = actionPose(body, parts, move, at, k);
   const spin = body.userData.spin || 0;
   if (p.react === "up") {
     body.rotation.x = -0.5 + Math.sin(spin) * 1.05;
@@ -391,31 +375,47 @@ export function pose(body, p) {
     parts.elbowL.rotation.x = 0.4 * u;
     parts.elbowR.rotation.x = 0.35 * u;
     body.scale.set(1 + 0.2 * u, 1 - 0.35 * u, 1 + 0.15 * u);
+  } else if (p.react === "held") {
+    const jolt = Math.sin(now / 45) * 0.06;
+    body.rotation.x = 0.18 + jolt;
+    parts.armL.rotation.set(0.15, 0, -0.25);
+    parts.armR.rotation.set(0.1, 0, 0.3);
+    parts.elbowL.rotation.x = -0.1;
+    parts.elbowR.rotation.x = -0.1;
+    parts.head.rotation.set(0.45, 0, 0.2);
+    parts.legL.rotation.x = 0.25;
+    parts.legR.rotation.x = -0.1;
+    parts.kneeL.rotation.x = 0.5;
+    parts.kneeR.rotation.x = 0.35;
+  } else if (p.react === "frozen") {
+    parts.armL.rotation.set(-0.35, 0, -0.45);
+    parts.armR.rotation.set(-0.25, 0, 0.5);
+    parts.elbowL.rotation.x = -0.6;
+    parts.elbowR.rotation.x = -0.5;
+    parts.head.rotation.set(-0.2, 0, 0);
+    parts.chest.rotation.set(-0.08, 0, 0);
   }
+  // Forearms crossed in an X in front of the face, chin tucked, knees bent.
   if (p.blocking && p.alive && !p.react) {
-    parts.armL.rotation.set(-.83, .20, -.17);
-    parts.armR.rotation.set(-.72, -.15, .16);
-    parts.elbowL.rotation.x = -1.29;
-    parts.elbowR.rotation.x = -1.38;
-    parts.chest.rotation.set(.095, -.12, -.025);
-    parts.legL.rotation.x = -.105;
-    parts.legR.rotation.x = .055;
-    parts.kneeL.rotation.x = .19;
-    parts.kneeR.rotation.x = .11;
-    parts.head.rotation.x = .065;
+    parts.armL.rotation.set(-1.2, 0, 0.85);
+    parts.armR.rotation.set(-1.1, 0, -0.85);
+    parts.elbowL.rotation.x = -1.45;
+    parts.elbowR.rotation.x = -1.55;
+    handL.rotation.set(0, handL.userData.neutralYaw, 0.35);
+    handR.rotation.set(0, handR.userData.neutralYaw, -0.35);
+    parts.chest.rotation.set(0.16, 0, 0);
+    parts.head.rotation.set(0.2, 0, 0);
+    parts.legL.rotation.set(-0.32, 0, -0.13);
+    parts.legR.rotation.set(0.18, 0, 0.13);
+    parts.kneeL.rotation.x = 0.42;
+    parts.kneeR.rotation.x = 0.5;
+    body.position.y -= 0.06;
   }
-  const striking = p.action && p.action !== "dash" && p.action !== "taunt";
   let fistL = 0;
   let fistR = 0;
   if (p.blocking && p.alive && !p.react) fistL = fistR = 1;
   else if (p.react) fistL = fistR = 0.12;
-  else if (p.action === "uppercut") fistR = 1;
-  else if (p.action === "downslam") fistL = fistR = 1;
-  else if (striking) {
-    const side = Math.floor((p.actionT || 0) * 14) % 2;
-    if (side) fistL = 1;
-    else fistR = 1;
-  }
+  else if (fists) [fistL, fistR] = fists;
   // The cutscene-inspired portrait uses the same rig and the same meshes.
   const reference = p.displayPose === "reference";
   parts.head.userData.expression?.(reference);
@@ -448,11 +448,173 @@ export function pose(body, p) {
   }
 }
 
+// Sets the limbs for a move's pose. Returns [left fist, right fist] curl, or null.
+function actionPose(body, parts, move, at, k) {
+  const pulse = Math.sin(performance.now() / 60);
+  switch (move) {
+    case "uppercut":
+      parts.armR.rotation.x = -2.4 * k;
+      parts.elbowR.rotation.x = 0.2;
+      parts.chest.rotation.x = -0.4 * k;
+      parts.legL.rotation.x = -0.45 * k;
+      parts.head.rotation.x = -0.3 * k;
+      return [0.3, 1];
+    case "downslam": {
+      const slam = Math.min(1, at / 0.16);
+      parts.armR.rotation.x = 1.2 * slam;
+      parts.armL.rotation.x = 1.2 * slam;
+      parts.elbowL.rotation.x = 0.25;
+      parts.elbowR.rotation.x = 0.25;
+      parts.chest.rotation.x = 0.75 * slam;
+      return [1, 1];
+    }
+    case "punch":
+    case "punch2": {
+      const right = move === "punch";
+      const arm = right ? parts.armR : parts.armL;
+      const elbow = right ? parts.elbowR : parts.elbowL;
+      arm.rotation.x = -1.5 * k;
+      elbow.rotation.x = -0.9 * (1 - k);
+      parts.chest.rotation.y = (right ? 1 : -1) * 0.35 * k;
+      parts.legL.rotation.x = -0.2;
+      parts.legR.rotation.x = 0.25;
+      return right ? [0.6, 1] : [1, 0.6];
+    }
+    case "kick": {
+      const kk = Math.sin(Math.min(1, at / 0.22) * Math.PI);
+      parts.legR.rotation.x = -1.6 * kk;
+      parts.kneeR.rotation.x = 0.15;
+      parts.chest.rotation.x = -0.25 * kk;
+      parts.chest.rotation.y = 0.4 * kk;
+      parts.armL.rotation.set(-0.5, 0, -0.6 * kk);
+      parts.armR.rotation.set(0.3, 0, 0.5 * kk);
+      return [1, 1];
+    }
+    case "rush": {
+      const side = Math.floor(at * 16) % 2;
+      const jab = Math.abs(Math.sin(at * 50));
+      parts.armL.rotation.x = side ? -1.5 * jab : -0.6;
+      parts.armR.rotation.x = side ? -0.6 : -1.5 * jab;
+      parts.elbowL.rotation.x = side ? -0.2 : -1.3;
+      parts.elbowR.rotation.x = side ? -1.3 : -0.2;
+      parts.chest.rotation.y = (side ? -1 : 1) * 0.25;
+      parts.chest.rotation.x = 0.15;
+      return [1, 1];
+    }
+    case "cast":
+      parts.armR.rotation.set(-1.5, 0, 0.1);
+      parts.armL.rotation.set(-1.15, 0, -0.25);
+      parts.elbowR.rotation.x = -0.15;
+      parts.elbowL.rotation.x = -0.5;
+      parts.chest.rotation.set(-0.05, 0.2, 0);
+      return [0, 0.2];
+    case "charge":
+      parts.armL.rotation.set(0.45, 0, -0.55);
+      parts.armR.rotation.set(0.45, 0, 0.55);
+      parts.elbowL.rotation.x = -1.3;
+      parts.elbowR.rotation.x = -1.3;
+      parts.chest.rotation.x = 0.22;
+      parts.legL.rotation.x = -0.35;
+      parts.legR.rotation.x = 0.2;
+      parts.kneeL.rotation.x = 0.55;
+      parts.kneeR.rotation.x = 0.5;
+      body.scale.setScalar(1 + pulse * 0.015);
+      return [1, 1];
+    case "slide":
+      body.rotation.x = -0.45;
+      parts.legR.rotation.x = -1.3;
+      parts.legL.rotation.x = 0.35;
+      parts.kneeL.rotation.x = 1.1;
+      parts.armL.rotation.set(-0.9, 0, -0.3);
+      parts.armR.rotation.set(-1.2, 0, 0.2);
+      return [0, 1];
+    case "windup":
+      parts.armR.rotation.set(0.9, 0, 0.25);
+      parts.elbowR.rotation.x = -1.7;
+      parts.armL.rotation.x = -1;
+      parts.elbowL.rotation.x = -0.4;
+      parts.chest.rotation.y = -0.55;
+      parts.legL.rotation.x = -0.35;
+      parts.legR.rotation.x = 0.3;
+      parts.kneeL.rotation.x = 0.35;
+      return [0.4, 1];
+    case "slam":
+      parts.armL.rotation.set(-0.5, 0, -0.2);
+      parts.armR.rotation.set(-0.5, 0, 0.2);
+      parts.elbowL.rotation.x = -0.2;
+      parts.elbowR.rotation.x = -0.2;
+      parts.chest.rotation.x = 0.7;
+      parts.kneeL.rotation.x = 0.7;
+      parts.kneeR.rotation.x = 0.7;
+      parts.legL.rotation.x = -0.5;
+      parts.legR.rotation.x = -0.4;
+      return [1, 1];
+    case "swipe": {
+      const sweep = Math.sin(at * 22);
+      parts.armR.rotation.set(-1.4, sweep * 0.9, 0.3 + sweep * 0.4);
+      parts.elbowR.rotation.x = -0.15;
+      parts.armL.rotation.set(-0.6, 0, -0.3);
+      parts.chest.rotation.y = sweep * 0.35;
+      return [0.6, 0];
+    }
+    case "clap": {
+      const shut = at < 0.5 ? Math.min(1, at / 0.3) : Math.max(0, 1 - (at - 0.5) / 0.15);
+      parts.armL.rotation.set(-1.45, 0, 0.35 * shut - 0.5 * (1 - shut));
+      parts.armR.rotation.set(-1.45, 0, -0.35 * shut + 0.5 * (1 - shut));
+      parts.elbowL.rotation.x = -0.3;
+      parts.elbowR.rotation.x = -0.3;
+      return [0, 0];
+    }
+    case "sign":
+      parts.armL.rotation.set(-1.05, 0, 0.55);
+      parts.armR.rotation.set(-1.05, 0, -0.55);
+      parts.elbowL.rotation.x = -1.6;
+      parts.elbowR.rotation.x = -1.6;
+      parts.head.rotation.x = -0.12;
+      parts.chest.rotation.x = -0.05;
+      return [0.3, 0.3];
+    case "grab":
+      parts.armR.rotation.set(-1.55, 0, 0);
+      parts.elbowR.rotation.x = 0;
+      parts.armL.rotation.set(-0.7, 0, -0.2);
+      parts.chest.rotation.y = 0.3;
+      return [0.6, 0.1];
+    case "counter":
+      parts.armR.rotation.set(-1.2, 0, 0.1);
+      parts.elbowR.rotation.x = -1.4;
+      parts.armL.rotation.set(-0.45, 0, -0.2);
+      parts.chest.rotation.y = 0.45;
+      parts.legL.rotation.set(-0.35, 0, -0.2);
+      parts.legR.rotation.set(0.3, 0, 0.2);
+      parts.kneeL.rotation.x = 0.5;
+      parts.kneeR.rotation.x = 0.5;
+      return [0.8, 0.8];
+    case "ult":
+      parts.armL.rotation.set(-0.4, 0, -2.1);
+      parts.armR.rotation.set(-0.4, 0, 2.1);
+      parts.head.rotation.x = -0.3;
+      parts.chest.rotation.x = -0.15;
+      return [0, 0];
+    case "dash":
+      parts.chest.rotation.x = 0.4;
+      parts.armL.rotation.x = 0.8;
+      parts.armR.rotation.x = 0.8;
+      return null;
+    case "taunt":
+      parts.armR.rotation.set(-0.6, 0, 1.2);
+      parts.elbowR.rotation.x = -0.4;
+      return [0, 0];
+    default:
+      return null;
+  }
+}
+
 export function vesselLook(body, p) {
   const parts = body.userData.parts;
-  const on = p.kit === "vessel";
-  const hurt = p.react && (p.reactT || 0) > 0.04;
-  const look = `${on}/${!!hurt}`;
+  const on = p.kit !== "base" && !!p.kit;
+  const hurt = p.react && p.react !== "frozen" && (p.reactT || 0) > 0.04;
+  const frozen = p.react === "frozen";
+  const look = `${p.kit}/${!!hurt}/${frozen}`;
   if (!hurt && body.userData.look === look) return;
   body.userData.look = look;
   const pulse = hurt ? 0.45 + Math.sin(performance.now() / 40) * 0.35 : 0;
@@ -470,13 +632,18 @@ export function vesselLook(body, p) {
   }
   for (const m of body.userData.palette) {
     if (m.emissive) {
-      m.emissive.set(hurt ? "#ff4422" : "#000000");
-      m.emissiveIntensity = hurt ? pulse : 0;
+      m.emissive.set(hurt ? "#ff4422" : frozen ? "#3d7bff" : "#000000");
+      m.emissiveIntensity = hurt ? pulse : frozen ? 0.35 : 0;
     }
     m.color.set(m.userData.base);
     if (hurt) m.color.multiplyScalar(0.88);
   }
-  parts.trim.color.set(on ? "#7ef0ff" : parts.trim.userData.base);
+  const awake = p.charId === "levy" ? "#bfefff" : "#ff3b3b";
+  parts.trim.color.set(on ? awake : parts.trim.userData.base);
+  if (parts.trim.emissive) {
+    parts.trim.emissive.set(on ? awake : "#000000");
+    parts.trim.emissiveIntensity = on ? 0.8 : 0;
+  }
 }
 
 function queen() {
@@ -517,24 +684,4 @@ function knight() {
   head.position.set(0.15, 1.35, 0.15);
   g.add(base, neck, head);
   return g;
-}
-
-function syncShots(scene, shots, list) {
-  while (shots.length < list.length) {
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.22, 10, 8),
-      new THREE.MeshStandardMaterial({ color: "#79c7ff", emissive: "#79c7ff", emissiveIntensity: 0.8 })
-    );
-    scene.add(mesh);
-    shots.push(mesh);
-  }
-  shots.forEach((mesh, i) => {
-    const pr = list[i];
-    mesh.visible = !!pr;
-    if (!pr) return;
-    mesh.position.set(pr.x, pr.y, pr.z);
-    mesh.material.color.set(pr.kind === "slash" ? "#7ef0ff" : "#79c7ff");
-    mesh.material.emissive.set(pr.kind === "slash" ? "#7ef0ff" : "#2266aa");
-    mesh.scale.setScalar(pr.kind === "slash" ? 0.7 : 1);
-  });
 }

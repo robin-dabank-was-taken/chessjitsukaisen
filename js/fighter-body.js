@@ -12,8 +12,8 @@ const FRAME = {
   // face is about 1.3 times as wide as the distance from the eyes to the chin.
   // `trunk` lengthens shoulder-to-hem; the legs are shortened to match, so the
   // crotch sits near half the standing height and the wrists hang level with it.
-  levy: { thigh: .052, shin: .048, head: [.75, .80, .83], chin: .290, trunk: 1.16, shoulder: .177 },
-  hikaru: { thigh: .010, shin: .010, head: [.76, .81, .80], chin: .296, trunk: 1.16, shoulder: .177 },
+  levy: { thigh: .052, shin: .048, head: [.73, .83, .83], chin: .290, trunk: 1.16, shoulder: .177 },
+  hikaru: { thigh: .010, shin: .010, head: [.79, .81, .82], chin: .296, trunk: 1.16, shoulder: .177 },
 };
 
 // The same character shader runs in the viewer and the arena. Face shadows

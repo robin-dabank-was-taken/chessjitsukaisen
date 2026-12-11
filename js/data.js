@@ -12,7 +12,7 @@ export const CHARS = {
     title: "The Honored One",
     honor: "International Master",
     pronouns: "he/him",
-    blurb: "He promised a four-move mate. Double check if you try to block. Domain if you don't.",
+    blurb: "He pulls you in, promised a four-move mate, and when the meter fills he sees all sixty-four squares.",
     accent: "#79c7ff",
     clock: "RAPID",
     skin: "#efc2a2",
@@ -23,15 +23,26 @@ export const CHARS = {
       name: "Defended Piece",
       blurb: "One clean hit is an illegal move. It comes back.",
     },
-    moves: [
-      { key: "E", name: "Tempo", blurb: "Develop the attack. The fourth move is check." },
-      { key: "1", name: "Attraction Sacrifice", blurb: "Hang a knight. He has to take. You pull the king in." },
-      { key: "2", name: "Discovered Rook", blurb: "The rook was behind the sacrifice the whole time." },
-      { key: "3", name: "Scholar's Mate", blurb: "e4, Qh5, Bc4, Qxf7. Four moves. As promised." },
-      { key: "4", name: "En Passant", blurb: "Pass through. It's forced. Google it." },
-      { key: "R", name: "Double Check", blurb: "Bishop and rook, same move. You can't block both. The king has to move." },
-      { key: "G", name: "Unlimited Analysis", blurb: "Domain. Every line wins, and then a brilliant." },
-    ],
+    kits: {
+      base: [
+        { key: "E", name: "Tempo", blurb: "Four hits. Hold Space on the fourth for an uppercut. Press while falling to downslam." },
+        { key: "1", name: "Attraction Sacrifice", blurb: "A knight drops on the target and drags it in. The kick is unblockable." },
+        { key: "2", name: "Discovered Rook", blurb: "A red rook that bursts on contact. Half damage on block, and the block holds." },
+        { key: "3", name: "Scholar's Mate", blurb: "Spin-kick into a held flurry. e4, Qh5, Bc4, Qxf7." },
+        { key: "4", name: "Double Check", blurb: "Kick them up, then kick again. The second one can't be blocked." },
+        { key: "R", name: "En Passant", blurb: "Teleport to the target. If it's in the air, kick it into the floor." },
+        { key: "G", name: "Sixty-Four Squares", blurb: "Awaken for 20 seconds. Heals 20. Every move turns MAX." },
+      ],
+      awakened: [
+        { key: "E", name: "Tempo", blurb: "Same four hits, same uppercut and downslam." },
+        { key: "1", name: "Limitless Blue: Fish", blurb: "A vortex you steer by looking. Two seconds of pull. A kill inside leaves an orb." },
+        { key: "2", name: "Limitless Reversal: Pawn", blurb: "Charge, then a red pawn that pierces everything. Hit the orb to flip the board." },
+        { key: "3", name: "Queen Promotion", blurb: "Blue and red pawns merge. 45 damage, can't be stopped. Once per awakening." },
+        { key: "4", name: "64-Fold Infinite Theory", blurb: "Domain expansion. Everyone inside freezes for three seconds. Once per awakening." },
+        { key: "R", name: "En Passant", blurb: "Teleport to the target. If it's in the air, kick it into the floor." },
+        { key: "G", name: "Board Flip", blurb: "Not a button: hit the Fish orb with the Pawn. Hits everyone, Levy too, and ends the awakening." },
+      ],
+    },
   },
   hikaru: {
     id: "hikaru",
@@ -50,27 +61,44 @@ export const CHARS = {
       name: "Premove",
       blurb: "His dash is already played. The startup is invincible.",
     },
-    moves: [
-      { key: "E", name: "Bullet Tempo", blurb: "Five premoved hits. The last one flags you airborne." },
-      { key: "1", name: "Divergent Swindle", blurb: "The hit you saw, then the hit you resigned into." },
-      { key: "2", name: "Knight Fork", blurb: "King and rook. Both. He hops the knight in." },
-      { key: "3", name: "Time Scramble", blurb: "Rook-pawn spam. Your clock hates this." },
-      { key: "4", name: "Zwischenzug", blurb: "An in-between move. A counter. He is not tilted." },
-      { key: "R", name: "Brilliant Sacrifice", blurb: "He hangs the queen on purpose. Guard break. It's a brilliant." },
-      { key: "G", name: "Vessel: Stockfish", blurb: "The engine enters. Press G again to cash out Tablebase." },
-    ],
-    vessel: [
-      { key: "E", name: "Engine Tempo", blurb: "Slashes along the rank. Still a combo." },
-      { key: "1", name: "Open File", blurb: "A file opens across the board." },
-      { key: "2", name: "Seventh Rank", blurb: "Up close. Worse if the king is already low." },
-      { key: "3", name: "Mate in One", blurb: "Stockfish says this is the move. A beam." },
-      { key: "4", name: "The Engine Line", blurb: "One cut. Jump it or don't." },
-      { key: "R", name: "Smothered Mate", blurb: "The knight hops in. His own pieces take the escape squares." },
-      { key: "G", name: "Tablebase", blurb: "Forced mate. There is no defense. Ends the vessel." },
-    ],
+    kits: {
+      base: [
+        { key: "E", name: "Bullet Tempo", blurb: "Five premoved hits. Hold Space on the fifth for an uppercut. Press while falling to downslam." },
+        { key: "1", name: "Time Scramble", blurb: "Slide in, grab, rook-pawn flurry. Ends on a flag that slows them. Blockable from any side." },
+        { key: "2", name: "Knight Fork", blurb: "Slam the floor, grab the closest one, slam twice and bounce them up." },
+        { key: "3", name: "Divergent Swindle", blurb: "A punch, then a late hit. Press 3 again as the fist flashes for a Brilliant Move." },
+        { key: "4", name: "Zwischenzug", blurb: "Counter stance. Hit him, or shoot him, and he kicks back." },
+        { key: "R", name: "Takeback", blurb: "Cancel a move during its windup and keep it off cooldown." },
+        { key: "G", name: "Stockfish Has Entered", blurb: "Open the vessel for 18 seconds. Heals 20." },
+      ],
+      vessel: [
+        { key: "E", name: "Engine Tempo", blurb: "Four ranged slashes. Blockable from any side." },
+        { key: "1", name: "Open File", blurb: "A barrage of cuts in a long cone. Blockable from any side." },
+        { key: "2", name: "Mate in One", blurb: "Clap, throw a bishop, and a pillar opens where it lands. Unblockable." },
+        { key: "3", name: "Seventh Rank", blurb: "Rush in, carry them, knee them up, slam them down." },
+        { key: "4", name: "Malevolent Castle", blurb: "Domain expansion. Cuts everyone inside for five seconds. Once per vessel." },
+        { key: "R", name: "Smothered Mate", blurb: "Grab and cleave for 40% of their current health, 10 at least." },
+        { key: "G", name: "Vessel", blurb: "The engine runs out on its own." },
+      ],
+    },
   },
 };
 
+for (const c of Object.values(CHARS)) c.moves = c.kits.base;
+
+// Which cooldown each hotbar key reads, per kit.
+export const KIT_CDS = {
+  levy: {
+    base: { 1: "attract", 2: "rook", 3: "scholar", 4: "double", R: "passant" },
+    awakened: { 1: "blueMax", 2: "redMax", 3: "purple", 4: "infinite", R: "passant" },
+  },
+  hikaru: {
+    base: { 1: "scramble", 2: "fork", 3: "swindle", 4: "zwischen", R: "takeback" },
+    vessel: { 1: "dismantle", 2: "open", 3: "rush", 4: "castle", R: "cleave" },
+  },
+};
+
+// Read by the older 2D build only.
 export const CD_MAP = {
   levy: { 1: "attract", 2: "rook", 3: "scholar", 4: "passant", R: "double" },
   hikaru: { 1: "swindle", 2: "fork", 3: "scramble", 4: "zwischen", R: "sacrifice" },

@@ -102,8 +102,8 @@ function headPoint(levy, y, angle) {
       .007 * gaussian(ax - .052, .051) * gaussian(y - .195, .017) +
       // Profile line: a shallow bridge, the tip as the furthest point, lips
       // tucked behind the nose-to-chin line and a chin that comes forward.
-      (levy ? .010 : .018) * gaussian(x, levy ? .012 : .015) * gaussian(y - .138, .036) +
-      (levy ? .023 : .026) * gaussian(x, levy ? .015 : .018) * gaussian(y - .106, .017) +
+      (levy ? .017 : .018) * gaussian(x, levy ? .013 : .015) * gaussian(y - .138, .036) +
+      (levy ? .030 : .026) * gaussian(x, levy ? .016 : .018) * gaussian(y - .106, .018) +
       .007 * gaussian(ax - .016, .009) * gaussian(y - .100, .010) -
       .003 * gaussian(x, .050) * gaussian(y - (levy ? .080 : .088), .011) +
       .005 * gaussian(x, .040) * gaussian(y - (levy ? .057 : .070), .014) -
@@ -295,11 +295,12 @@ function faceMap(levy, smile = false) {
   }
   fill(g, levy ? "#e6bfb0" : "#d1a185", levy
     ? smile ? "M5 153 L8 173 L17 185 L7 194 L-7 191 L-13 186 L2 187 L6 181Z"
-      : "M-11 184 L-3 188 L8 185 L3 193 L-6 193Z"
+      : "M-15 181 L-3 189 L11 183 L6 195 L-9 195Z"
     // The nose is a short wedge and two ticks, not a modelled bridge.
     : "M6 164 Q9 174 15 181 L19 187 L14 193 L4 196 L-6 194 L-12 189 L3 190 L9 183 Q7 174 6 164Z");
   stroke(g, levy ? "#9b6b62" : "#8a5750", levy ? 1.38 : 1.5,
-    levy ? "M6 151 Q6 164 3 169 M-12 188 q4 -4 9 0 M5 190 q6 -6 10 -1"
+    // Levy's long, prominent nose: a full bridge line and wide nostrils.
+    levy ? "M5 138 Q9 162 11 177 Q10 186 3 189 M-15 187 q5 -5 10 0 M6 190 q7 -7 13 -1"
       : "M5 152 Q6 166 3 172 M-12 189 q4 -4 8 0 M6 192 q6 -6 10 -2");
 
   if (levy) {
@@ -323,14 +324,25 @@ function faceMap(levy, smile = false) {
   // A small mouth drawn as one line. Only Hikaru keeps a lip tone, so the
   // line still reads between the moustache and the goatee.
   g.save();
-  g.scale(levy ? .78 : .88, 1);
+  g.scale(levy ? .95 : .88, 1);
   if (!levy) fill(g, "#d39a80", "M-36 220 Q-16 214 -8 214 L0 215 Q16 214 35 219 Q22 225 3 226 Q-17 226 -36 220Z");
-  stroke(g, levy ? "#674e4f" : "#633936", levy ? 2 : 2.4, levy
+  // Levy's trademark wide, confident smirk, lifting higher on one side.
+  stroke(g, levy ? "#674e4f" : "#633936", levy ? 2.1 : 2.4, levy
     ? smile ? "M-40 231 Q-19 241 -3 241 M4 241 Q25 240 38 232"
-      : "M-38 231 Q-27 240 -4 239 Q14 240 36 231"
+      : "M-40 228 Q-26 241 -3 240 Q19 241 40 224 M40 224 l4 -3"
     : "M-36 223 Q-17 218 -5 219 Q12 216 27 220 L36 221");
   if (levy) stroke(g, "#e8c4b5", 1.6, "M-9 246 Q2 248 13 245");
   g.restore();
+  if (!levy) {
+    // Sukuna's vessel marks: two short stripes under each eye.
+    for (const sign of [-1, 1]) {
+      g.save();
+      g.scale(sign, 1);
+      fill(g, "#7d2232", "M38 153 Q64 148 92 146 L91 150 Q64 153 40 157Z");
+      fill(g, "#7d2232", "M44 163 Q66 159 88 157 L87 161 Q66 163 46 167Z");
+      g.restore();
+    }
+  }
   eye(g, levy, -1, smile);
   eye(g, levy, 1, smile);
   const tex = new THREE.CanvasTexture(c);

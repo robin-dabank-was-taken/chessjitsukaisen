@@ -1,5 +1,5 @@
 import { CD_LENGTHS } from "./arena.js";
-import { CD_MAP, CHARS, KO_LINES } from "./data.js";
+import { CHARS, KIT_CDS, KO_LINES } from "./data.js";
 import { isMuted, play, setMuted, unlock } from "./audio.js";
 import { createWorld } from "./render3d.js";
 import { speakLine, stopVoice } from "./voice.js";
@@ -23,7 +23,7 @@ const ticker = document.getElementById("ticker");
 
 const world = createWorld(canvas);
 const pressed = new Set();
-const held = { w: false, a: false, s: false, d: false, up: false, down: false, f: false };
+const held = { w: false, a: false, s: false, d: false, up: false, down: false, f: false, space: false };
 let blockBtn = false;
 let yawReady = false;
 let yaw = 0;
@@ -38,6 +38,8 @@ let bannerT = 0;
 let linesT = 0;
 const feed = [];
 const floats = [];
+const promotedEl = document.getElementById("promoted");
+let promotedFrom = 0; // respawn time at the moment a Queen Promotion killed you, 0 when not showing
 
 ticker.textContent = "ffa · the plaza is already full · en passant is forced · i'm not tilted";
 
@@ -54,7 +56,9 @@ function renderKit() {
     <h3>${c.name}</h3>
     <p class="meta">${c.honor} · ${c.pronouns}</p>
     <p>${c.blurb}</p>
-    <ul>${c.moves.map((m) => `<li><b>${m.key}</b> ${m.name}<span>${m.blurb}</span></li>`).join("")}</ul>
+    <ul>${c.kits.base.map((m) => `<li><b>${m.key}</b> ${m.name}<span>${m.blurb}</span></li>`).join("")}</ul>
+    <p class="kicker">${charId === "levy" ? "Awakened" : "Vessel"}</p>
+    <ul>${Object.values(c.kits)[1].filter((m) => m.key !== "E").map((m) => `<li><b>${m.key}</b> ${m.name}<span>${m.blurb}</span></li>`).join("")}</ul>
   `;
 }
 
@@ -73,6 +77,7 @@ function wire() {
     strafe: (held.a ? 1 : 0) - (held.d ? 1 : 0),
     camYaw: yaw,
     block: held.f || blockBtn,
+    jumpHeld: held.space,
     attack: pressed.has("attack"),
     jump: pressed.has("jump"),
     dash: pressed.has("dash"),
@@ -93,10 +98,11 @@ function holdKey(e, on) {
   if (code === "ArrowUp") held.up = on;
   if (code === "ArrowDown") held.down = on;
   if (code === "KeyF" || key === "f") held.f = on;
+  if (code === "Space") held.space = on;
 }
 
 function releaseAll() {
-  held.w = held.a = held.s = held.d = held.up = held.down = held.f = false;
+  held.w = held.a = held.s = held.d = held.up = held.down = held.f = held.space = false;
   held.turnL = false;
   held.turnR = false;
   blockBtn = false;
@@ -157,6 +163,8 @@ function join() {
 function leave() {
   myId = null;
   snap = null;
+  promotedFrom = 0;
+  promotedEl.style.opacity = "0";
   yawReady = false;
   if (ws) ws.close();
   ws = null;
@@ -172,6 +180,7 @@ function onSnap(next) {
     if (ev.type === "sfx" && nearMe(ev)) play(ev.sound);
     if (ev.type === "hit" && ev.sound && nearMe(ev)) play(ev.sound);
     if (ev.type === "ko") {
+      if (ev.victimId === myId && ev.cause === "queen") promotedFrom = ev.respawn || 4;
       feed.unshift(`${ev.killerName} flagged ${ev.victimName}`);
       if (feed.length > 5) feed.pop();
       if (ev.killerId === myId) {
@@ -184,16 +193,20 @@ function onSnap(next) {
       }
     }
     if (ev.type === "banner" && (!ev.ids || ev.ids.includes(myId))) showBanner(ev.text, ev.sub);
+    if (ev.type === "fx" && nearMe(ev)) world.fx(ev);
     if (ev.type === "hit") {
       const tagged = ev.atkId != null || ev.defId != null;
       const mine = !tagged || ev.atkId === myId || ev.defId === myId;
-      const kind = ev.text === "DOWNSLAM" ? "downslam" : ev.text === "UPPERCUT" ? "uppercut" : "hit";
+      const kind = ev.kind || "hit";
       if (mine) {
-        floats.push({ ...ev, life: 0.85 });
+        if (ev.text) floats.push({ ...ev, life: 0.85 });
+        if (ev.note) floats.push({ ...ev, text: ev.note, cls: "note", y: ev.y - 0.35, life: 1.1 });
         world.impact(ev.x, ev.z, kind, true);
-        linesT = kind === "hit" ? 0.16 : 0.34;
-        const impact = document.getElementById("impact");
-        if (impact) impact.className = kind === "downslam" ? "slam" : "show";
+        if (kind !== "block" && kind !== "note") {
+          linesT = kind === "hit" ? 0.16 : 0.34;
+          const impact = document.getElementById("impact");
+          if (impact) impact.className = kind === "downslam" || kind === "brilliant" ? "slam" : "show";
+        }
       } else if (nearMe(ev)) {
         world.impact(ev.x, ev.z, kind, false);
       }
@@ -325,20 +338,29 @@ function paintHud(camera, dt) {
     .map((p) => `<div class="${p.id === myId ? "me" : ""}"><span>${p.ko}</span> ${p.name}${p.id === myId ? " · you" : p.bot ? " · cpu" : ""}</div>`)
     .join("");
   if (!me) return;
-  selfName.textContent = `${me.name} · ${me.kit === "vessel" ? "STOCKFISH" : CHARS[me.charId].title}`;
-  blockEl.classList.toggle("on", !!(held.f || blockBtn || me.blocking));
+  const awake = me.kit !== "base";
+  const kitTitle = me.kit === "vessel" ? "STOCKFISH" : me.kit === "awakened" ? "SIXTY-FOUR SQUARES" : CHARS[me.charId].title;
+  selfName.textContent = `${me.name} · ${kitTitle}${me.stunned ? " · STUNNED" : ""}`;
+  // Holding block while stunned does nothing, so the button says so.
+  const wantBlock = !!(held.f || blockBtn);
+  blockEl.classList.toggle("on", wantBlock && !!me.blocking);
+  blockEl.classList.toggle("dim", wantBlock && !me.blocking);
   selfHp.style.width = `${Math.max(0, (me.hp / me.maxHp) * 100)}%`;
-  selfMeter.style.width = `${Math.min(100, me.meter)}%`;
-  const moves = me.kit === "vessel" && CHARS[me.charId].vessel ? CHARS[me.charId].vessel : CHARS[me.charId].moves;
-  const map = me.kit === "vessel" ? CD_MAP.vessel : CD_MAP[me.charId];
+  selfMeter.style.width = awake ? `${Math.min(100, (me.awakeT / me.awakeMax) * 100)}%` : `${Math.min(100, me.meter)}%`;
+  selfMeter.classList.toggle("awake", awake);
+  const moves = CHARS[me.charId].kits[me.kit] || CHARS[me.charId].kits.base;
+  const map = KIT_CDS[me.charId][me.kit] || KIT_CDS[me.charId].base;
   hotbarEl.innerHTML = moves
     .filter((m) => m.key !== "E")
     .map((m) => {
       let frac = 0;
-      if (m.key === "G") frac = me.kit === "vessel" ? 0 : 1 - me.meter / 100;
-      else if (map[m.key]) frac = Math.min(1, (me.cds[map[m.key]] || 0) / (CD_LENGTHS[map[m.key]] || 8));
+      let name = m.name;
+      if (m.key === "G") {
+        frac = awake ? 1 - me.awakeT / me.awakeMax : 1 - me.meter / 100;
+        if (awake && me.charId === "hikaru") name = `${Math.ceil(me.awakeT)}s left`;
+      } else if (map[m.key]) frac = Math.min(1, (me.cds[map[m.key]] || 0) / (CD_LENGTHS[map[m.key]] || 8));
       const cls = m.key === "R" ? "special" : m.key === "G" ? "ult" : "";
-      return `<div class="slot ${cls}"><b>${m.key}</b><em>${m.name}</em><i style="height:${frac * 100}%"></i></div>`;
+      return `<div class="slot ${cls}${awake ? " awake" : ""}"><b>${m.key}</b><em>${name}</em><i style="height:${frac * 100}%"></i></div>`;
     })
     .join("");
 
@@ -369,25 +391,30 @@ function paintHud(camera, dt) {
     const pos = world.project(camera, p.x, p.y + (p.alive ? 2.45 : 0.4), p.z);
     if (pos.behind) continue;
     const talk = p.speech ? `<q>${p.speech.text}</q>` : "";
-    bits.push(`<div class="nametag" style="left:${pos.x}px;top:${pos.y}px"><span>${p.name}</span>${talk}</div>`);
+    const stun = p.alive && p.stunned ? `<b class="stun">STUNNED</b>` : "";
+    bits.push(`<div class="nametag" style="left:${pos.x}px;top:${pos.y}px">${stun}<span>${p.name}</span>${talk}</div>`);
   }
   for (const f of floats) f.life -= dt;
   for (const f of floats) {
     if (f.life <= 0) continue;
     const pos = world.project(camera, f.x, f.y, f.z);
     if (!pos.behind) {
-      const cls = f.text === "DOWNSLAM" ? "big" : f.text === "UPPERCUT" ? "up" : "";
+      const cls =
+        f.cls ||
+        (f.kind === "downslam" || f.kind === "brilliant" ? "big" : f.kind === "uppercut" ? "up" : f.kind === "block" ? "blocked" : f.kind === "heavy" ? "heavy" : "");
       const rise = (0.85 - f.life) * 46;
       bits.push(`<div class="float ${cls}" style="left:${pos.x}px;top:${pos.y - rise}px">${f.text}</div>`);
     }
   }
   while (floats.length && floats[0].life <= 0) floats.shift();
   tagsEl.innerHTML = bits.join("");
+  if (promotedFrom && me.alive) promotedFrom = 0;
+  promotedEl.style.opacity = promotedFrom ? String(0.75 * Math.max(0, Math.min(1, me.respawn / promotedFrom))) : "0";
   if (!me.alive) {
     hintEl.style.opacity = "1";
     hintEl.textContent = `You resigned. Back in ${Math.ceil(me.respawn)}s.`;
   } else if (hintT > 0) {
-    hintEl.textContent = "WASD move · mouse look · E or click tempo combo · 1 2 3 4 · R special · G ult · Block button after the bar · Shift dash · Space jump";
+    hintEl.textContent = "WASD move · mouse look · E or click tempo · hold Space on the last hit to uppercut · E while falling to downslam · 1 2 3 4 · R special · G awaken · F block · Shift dash";
   }
 }
 
