@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: chessjitsukaisen
+    runtime: docker
+    plan: free
+    healthCheckPath: /status

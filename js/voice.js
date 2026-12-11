@@ -1,4 +1,5 @@
 import { isMuted, playSpeech, stopSpeech } from "./audio.js";
+import { httpUrl } from "./config.js";
 
 // Stock browser voices only. Pitch and speed are shifted off either real
 // speaking voice so the impression stays a caricature, not a clone.
@@ -125,7 +126,7 @@ export function speakLine(id, text, mood = "default", priority = 1) {
       }
     }, Math.max(500, (seconds || 1.2) * 1000));
   };
-  fetch("/say", {
+  fetch(httpUrl("/say"), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ id, text, mood }),

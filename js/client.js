@@ -1,4 +1,5 @@
 import { CD_LENGTHS } from "./arena.js";
+import { httpUrl, SERVER, wsUrl } from "./config.js";
 import { CHARS, KIT_CDS, KO_LINES } from "./data.js";
 import { isMuted, play, setMuted, unlock } from "./audio.js";
 import { createWorld } from "./render3d.js";
@@ -140,8 +141,7 @@ function join() {
   canvas.requestPointerLock?.();
   charId = selectedChar();
   if (ws) ws.close();
-  const proto = location.protocol === "https:" ? "wss" : "ws";
-  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws = new WebSocket(wsUrl("/ws"));
   ws.addEventListener("open", () => {
     ws.send(JSON.stringify({ t: "join", charId }));
   });
@@ -420,11 +420,11 @@ function paintHud(camera, dt) {
 
 async function poll() {
   try {
-    const res = await fetch("/status");
+    const res = await fetch(httpUrl("/status"));
     const data = await res.json();
     statusEl.textContent = `${data.players} in the plaza · ${data.humans} seated at a keyboard`;
   } catch {
-    statusEl.textContent = "server offline";
+    statusEl.textContent = SERVER ? "waking the server up, this can take a minute…" : "server offline";
   }
 }
 poll();

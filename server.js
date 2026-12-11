@@ -22,7 +22,13 @@ const TYPES = {
   ".woff2": "font/woff2",
 };
 
-const ESPEAK = path.join(__dirname, "bin", "espeak-ng");
+const ESPEAK = process.env.ESPEAK || path.join(__dirname, "bin", "espeak-ng");
+// The GitHub Pages copy of the client calls this server from another origin.
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type",
+};
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -93,22 +99,27 @@ const sockets = new Map();
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
+  if (req.method === "OPTIONS" && (url.pathname === "/say" || url.pathname === "/status")) {
+    res.writeHead(204, CORS);
+    res.end();
+    return;
+  }
   if (url.pathname === "/say" && req.method === "POST") {
     readBody(req)
       .then(sayWav)
       .then((wav) => {
-        res.writeHead(200, { "content-type": "audio/wav" });
+        res.writeHead(200, { ...CORS, "content-type": "audio/wav" });
         res.end(wav);
       })
       .catch((err) => {
-        res.writeHead(500, { "content-type": "text/plain" });
+        res.writeHead(500, { ...CORS, "content-type": "text/plain" });
         res.end(String(err.message || err));
       });
     return;
   }
   if (url.pathname === "/status") {
     const humans = match.players.filter((p) => !p.bot).length;
-    res.writeHead(200, { "content-type": "application/json" });
+    res.writeHead(200, { ...CORS, "content-type": "application/json" });
     res.end(JSON.stringify({ players: match.players.length, humans }));
     return;
   }
