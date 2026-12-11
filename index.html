@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chessjujutsu Battlegrounds</title>
+  <link rel="stylesheet" href="css/game.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="lines"></div>
+  <div id="impact"></div>
+  <button class="mute" type="button">Sound on</button>
+
+  <section id="menu">
+    <div class="sheet">
+      <p class="kicker">free for all · the original server</p>
+      <h1>Chessjujutsu</h1>
+      <p class="tag">One plaza. Everybody is a legal target. <span id="ticker"></span></p>
+      <p id="status" class="fine">checking the plaza…</p>
+      <div class="cols">
+        <div>
+          <p class="label">You</p>
+          <button class="card selected" type="button" data-role="you" data-char="levy">
+            <span class="kicker">The Honored One</span>
+            <span class="name">Levy Rozman</span>
+            <span class="meta">International Master · he/him</span>
+          </button>
+          <button class="card" type="button" data-role="you" data-char="hikaru">
+            <span class="kicker">The Vessel</span>
+            <span class="name">Hikaru Nakamura</span>
+            <span class="meta">Grandmaster · he/him</span>
+          </button>
+        </div>
+        <aside id="kit"></aside>
+      </div>
+      <div class="row">
+        <button id="fight" type="button">Join FFA</button>
+        <button id="hear-levy" type="button">Hear Levy</button>
+        <button id="hear-hikaru" type="button">Hear Hikaru</button>
+        <button id="howto-open" type="button">Controls</button>
+      </div>
+      <p class="fine"><a href="fighters.html">Inspect the 3D fighters</a></p>
+      <p class="fine">Open this page in another browser on the same machine and you are in the same fight. Empty seats stay filled so the server never starts as a 1v1. Lines are spoken by espeak on this computer. Pace and pitch are pushed off a plain male voice. Not a recording and not a clone.</p>
+    </div>
+  </section>
+
+  <section id="hud" class="hidden">
+    <div id="self">
+      <div id="self-name"></div>
+      <div class="track"><div id="self-hp"></div></div>
+      <div class="track meter"><div id="self-meter"></div></div>
+    </div>
+    <div id="target" class="hidden"><b></b><div class="track"><i></i></div></div>
+    <div id="board"></div>
+    <div id="feed"></div>
+    <div id="banner"></div>
+    <div id="bar">
+      <div id="hotbar"></div>
+      <button id="block-btn" class="slot" type="button"><b>F</b><em>Block</em></button>
+    </div>
+    <div id="hint"></div>
+    <button id="leave" type="button">Leave server</button>
+  </section>
+  <div id="tags"></div>
+
+  <section id="how" class="hidden">
+    <div class="sheet narrow">
+      <h2>Controls</h2>
+      <p>WASD moves you around the plaza. Mouse looks. E or click is tempo: keep pressing to run the combo, and after the uppercut the next press is a downslam. 1 2 3 4 are the moves. R is the special. G is the ult. The Block button after the bar, F, or right click blocks, and it stays up through the next hit. Shift dashes. Space jumps. T talks.</p>
+      <p>Arrow keys turn if the mouse isn't locked. Everybody in the server can hit everybody. You come back a few seconds after you resign.</p>
+      <p>Levy's R is Double Check. Hikaru's R is Brilliant Sacrifice. In the vessel, R is Smothered Mate and G cashes out Tablebase.</p>
+      <button id="howto-close" type="button">Back</button>
+    </div>
+  </section>
+
+  <script type="module" src="js/client.js"></script>
+</body>
+</html>

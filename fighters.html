@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fighter viewer · Chessjujutsu</title>
+  <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+  <link rel="stylesheet" href="css/fighters.css">
+</head>
+<body>
+  <header>
+    <div><a href="./">Chessjujutsu</a><h1>Fighter viewer</h1></div>
+    <div class="controls">
+      <label>Framing<select id="framing"><option>Portrait</option><option>Full body</option></select></label>
+      <label>Angle<select id="angle"><option value="0">Front</option><option value="-36">Three-quarter</option><option value="36">Opposite three-quarter</option><option value="-90">Profile</option><option value="180">Back</option></select></label>
+      <label>Pose<select id="pose"><option value="idle">Idle</option><option value="reference">Reference pose</option><option value="guard">Guard</option><option value="attack">Uppercut</option><option value="run">Run</option></select></label>
+      <button id="play" type="button" aria-pressed="false">Play</button>
+    </div>
+  </header>
+  <main>
+    <canvas aria-label="Side-by-side 3D views of Levy and Hikaru"></canvas>
+    <div class="names"><h2>Levy <small>The Honored One</small></h2><h2>Hikaru <small>The Vessel</small></h2></div>
+  </main>
+  <script type="module" src="js/fighter-viewer.js"></script>
+</body>
+</html>
